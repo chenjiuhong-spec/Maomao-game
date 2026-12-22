@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Shih Tzu Puzzle Garden</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --paper: #fdf6e7;
+      --paper-deep: #f4e6c8;
+      --ink: #3c2a1e;
+      --ink-soft: #6b5240;
+      --sage: #5d8259;
+      --sage-dark: #436140;
+      --terracotta: #c86446;
+      --terracotta-dark: #a3492f;
+      --honey: #d89b2d;
+      --honey-light: #f6d57a;
+      --rose: #c96f7b;
+      --border: #c9b08a;
+      --shadow: 0 8px 24px rgba(60, 42, 30, 0.22);
+      --font-display: 'Spectral', 'PingFang SC', 'Hiragino Sans GB', 'Noto Serif SC', 'Microsoft YaHei', Georgia, serif;
+      --font-body: 'VarelaRound', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Trebuchet MS', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #e9dec7;
+      font-family: var(--font-body);
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Paper card styling */
+    .paper-card {
+      background: linear-gradient(180deg, rgba(253, 246, 231, 0.96) 0%, rgba(245, 233, 206, 0.96) 100%);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      color: var(--ink);
+    }
+
+    /* Buttons */
+    .btn {
+      pointer-events: auto;
+      font-family: var(--font-body);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.2;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 10px 18px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+      box-shadow: 0 3px 0 rgba(60, 42, 30, 0.22);
+    }
+
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(60, 42, 30, 0.22);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #6b9467 0%, var(--sage) 100%);
+      border-color: var(--sage-dark);
+      color: #fffdf8;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #77a372 0%, #648c60 100%);
+    }
+
+    .btn-warm {
+      background: linear-gradient(180deg, #da7759 0%, var(--terracotta) 100%);
+      border-color: var(--terracotta-dark);
+      color: #fffdf8;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    .btn-warm:hover {
+      background: linear-gradient(180deg, #e58264 0%, #d46d4f 100%);
+    }
+
+    .btn-paper {
+      background: linear-gradient(180deg, #fffaf0 0%, #f1e2c2 100%);
+      border-color: var(--border);
+      color: var(--ink);
+    }
+
+    .btn-paper:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #f6ead0 100%);
+    }
+
+    .btn-icon {
+      padding: 8px 12px;
+      font-size: 15px;
+    }
+
+    /* TOP HUD */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(253, 246, 231, 0.94);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 6px 12px;
+      box-shadow: 0 4px 12px rgba(60, 42, 30, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 72px;
+    }
+
+    .hud-pill-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+      line-height: 1.1;
+    }
+
+    .hud-pill-value {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .hud-pill.steps-low {
+      background: #fdeae4;
+      border-color: var(--terracotta);
+    }
+
+    .hud-pill.steps-low .hud-pill-value {
+      color: var(--terracotta-dark);
+    }
+
+    .hud-banner {
+      background: rgba(253, 246, 231, 0.95);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 7px 14px;
+      box-shadow: 0 4px 14px rgba(60, 42, 30, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: min(460px, 92vw);
+    }
+
+    .hud-setting-line {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .hud-objective-line {
+      font-size: 14px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+      line-height: 1.25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .twist-chip {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f5dfb0;
+      border: 1px solid #d5a94c;
+      color: #6b470c;
+    }
+
+    .twist-chip.alert {
+      background: #fbd9cf;
+      border-color: var(--terracotta);
+      color: #8a321a;
+    }
+
+    .target-icon-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .target-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px 2px 4px;
+      border-radius: 999px;
+      background: #fffaf0;
+      border: 1.5px solid var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .target-badge.found {
+      background: #e2efe0;
+      border-color: var(--sage);
+      color: var(--sage-dark);
+      text-decoration: line-through;
+      opacity: 0.8;
+    }
+
+    .target-badge img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+    }
+
+    /* BOTTOM BAR */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    #btn-bark {
+      font-size: 18px;
+      padding: 12px 26px;
+      min-height: 52px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    #btn-bark.bark-urgent {
+      animation: barkPulse 0.75s ease-in-out infinite;
+      box-shadow: 0 0 0 4px rgba(200, 100, 70, 0.35), 0 4px 0 rgba(60, 42, 30, 0.25);
+    }
+
+    @keyframes barkPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    #btn-ready {
+      font-size: 17px;
+      padding: 12px 24px;
+      min-height: 52px;
+      border-radius: 999px;
+    }
+
+    #status-toast {
+      background: rgba(60, 42, 30, 0.88);
+      color: #fffaf0;
+      font-size: 15px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+      pointer-events: none;
+    }
+
+    /* MODAL BACKDROP */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 31, 20, 0.42);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+      z-index: 20;
+    }
+
+    /* TITLE OVERLAY (semi-transparent over live animated world!) */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at center, rgba(253, 246, 231, 0.22) 0%, rgba(45, 31, 20, 0.38) 100%);
+      pointer-events: auto;
+      z-index: 30;
+    }
+
+    .title-card {
+      width: min(500px, 94vw);
+      padding: 26px 24px 22px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-hero-img {
+      width: 112px;
+      height: 112px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 10px rgba(60, 42, 30, 0.2));
+      margin-bottom: -4px;
+    }
+
+    .title-heading {
+      font-family: var(--font-display);
+      font-size: clamp(30px, 5.5vw, 42px);
+      line-height: 1.1;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .title-subtitle {
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      margin: 0;
+      max-width: 400px;
+    }
+
+    .title-stats-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .mini-stat {
+      background: rgba(255, 250, 240, 0.85);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 14px;
+      font-size: 14px;
+      color: var(--ink-soft);
+    }
+
+    .mini-stat strong {
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-size: 17px;
+      margin-left: 4px;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      max-width: 320px;
+      margin-top: 4px;
+    }
+
+    .title-actions .btn-primary {
+      font-size: 20px;
+      padding: 14px 24px;
+      min-height: 54px;
+    }
+
+    .title-secondary-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .title-secondary-row .btn {
+      flex: 1;
+      font-size: 15px;
+    }
+
+    /* GENERIC DIALOG CARD */
+    .dialog-card {
+      width: min(520px, 94vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      padding: 22px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dialog-title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      margin: 0;
+      text-align: center;
+      color: var(--ink);
+    }
+
+    .dialog-subtitle {
+      font-size: 15px;
+      color: var(--ink-soft);
+      text-align: center;
+      margin: -6px 0 0;
+    }
+
+    .howto-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .howto-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: rgba(255, 250, 240, 0.82);
+      border: 1.5px solid #e2cfa9;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    .howto-icon {
+      font-size: 22px;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .score-box {
+      background: rgba(255, 250, 240, 0.85);
+      border: 1.5px solid #e2cfa9;
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .score-box-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+    }
+
+    .score-box-value {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    /* LEADERBOARD TABLE */
+    .nickname-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .nickname-input {
+      pointer-events: auto;
+      user-select: text;
+      font-family: var(--font-body);
+      font-size: 15px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: #fffdf8;
+      color: var(--ink);
+      width: 185px;
+      min-height: 44px;
+    }
+
+    .lb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .lb-table th {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 2px solid var(--border);
+      color: var(--ink-soft);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .lb-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid #e7d8ba;
+    }
+
+    .lb-table tr.is-player {
+      background: #e5f1e2;
+      font-weight: 700;
+    }
+
+    .lb-table th.num, .lb-table td.num {
+      text-align: right;
+    }
+
+    .dialog-footer {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    /* Mobile / compact landscape adjustments */
+    @media (max-width: 640px) {
+      #ui-root {
+        padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      }
+      .hud-pill {
+        padding: 4px 9px;
+        min-width: 58px;
+      }
+      .hud-pill-value {
+        font-size: 17px;
+      }
+      .hud-setting-line {
+        font-size: 15px;
+      }
+      .hud-objective-line {
+        font-size: 13px;
+      }
+      .btn {
+        font-size: 15px;
+        padding: 8px 14px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #title-overlay {
+        padding: 8px 14px;
+      }
+      .hud-pill {
+        padding: 3px 8px;
+      }
+      .hud-pill-value {
+        font-size: 16px;
+      }
+      .hud-banner {
+        padding: 4px 10px;
+      }
+      #btn-bark, #btn-ready {
+        min-height: 44px;
+        padding: 8px 18px;
+        font-size: 16px;
+      }
+      .title-card {
+        width: min(540px, 92vw);
+        padding: 12px 18px;
+        gap: 6px;
+      }
+      .title-hero-img {
+        width: 44px;
+        height: 44px;
+        margin-bottom: -2px;
+      }
+      .title-heading {
+        font-size: 25px;
+      }
+      .title-subtitle {
+        font-size: 13px;
+        line-height: 1.3;
+        max-width: 460px;
+      }
+      .mini-stat {
+        padding: 3px 10px;
+        font-size: 12px;
+      }
+      .mini-stat strong {
+        font-size: 14px;
+      }
+      .title-actions {
+        gap: 6px;
+        max-width: 340px;
+        margin-top: 2px;
+      }
+      .title-actions .btn-primary {
+        font-size: 16px;
+        padding: 8px 18px;
+        min-height: 44px;
+      }
+      .title-secondary-row .btn {
+        font-size: 14px;
+        padding: 6px 12px;
+        min-height: 44px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- TOP HUD (hidden on title) -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group" id="hud-left-stats">
+        <div class="hud-pill" id="pill-round">
+          <span class="hud-pill-label" id="label-hud-round">关卡</span>
+          <span class="hud-pill-value" id="val-round">1</span>
+        </div>
+        <div class="hud-pill" id="pill-steps">
+          <span class="hud-pill-label" id="label-hud-steps">剩余步数</span>
+          <span class="hud-pill-value" id="val-steps">14</span>
+        </div>
+        <div class="hud-pill" id="pill-score">
+          <span class="hud-pill-label" id="label-hud-score">分数</span>
+          <span class="hud-pill-value" id="val-score">0</span>
+        </div>
+        <div class="hud-pill" id="pill-streak">
+          <span class="hud-pill-label" id="label-hud-streak">连胜</span>
+          <span class="hud-pill-value" id="val-streak">0</span>
+        </div>
+      </div>
+
+      <div class="hud-banner" id="hud-center-banner">
+        <div class="hud-setting-line" id="val-setting">温馨客厅 • 气味配对</div>
+        <div class="hud-objective-line" id="val-objective">找出所有隐藏的玩具、零食与花朵配对</div>
+        <div class="target-icon-row hidden" id="val-targets"></div>
+      </div>
+
+      <div class="hud-group" id="hud-right-controls">
+        <button class="btn btn-paper btn-icon" id="btn-lang-hud" title="切换中英文" aria-label="切换中英文">🌐 中/EN</button>
+        <button class="btn btn-paper btn-icon" id="btn-leaderboard" title="每日连胜排行榜" aria-label="排行榜">🏆 排行</button>
+        <button class="btn btn-paper btn-icon" id="btn-howto" title="玩法说明" aria-label="玩法说明">? 玩法</button>
+        <button class="btn btn-paper btn-icon" id="btn-mute" title="音效开关" aria-label="音效开关">🔊 音效</button>
+      </div>
+    </div>
+
+    <!-- BOTTOM ACTION BAR (hidden on title) -->
+    <div id="hud-bottom" class="hidden">
+      <div id="status-toast" class="hidden"></div>
+      <button class="btn btn-primary hidden" id="btn-ready">记好了！开始嗅探</button>
+      <button class="btn btn-warm" id="btn-bark">🐾 汪汪！</button>
+    </div>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <button class="btn btn-paper btn-icon" id="btn-lang-title" title="切换中英文" aria-label="切换中英文" style="position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 35;">🌐 中/EN</button>
+    <div class="paper-card title-card">
+      <img class="title-hero-img" src="assets/sprites/item_golden_treat.png" alt="Golden Treat">
+      <h1 class="title-heading" id="title-heading">西施犬解谜花园</h1>
+      <p class="title-subtitle" id="title-subtitle">
+        和小西施犬「麻薯」一起漫步阳光客厅、花园与花市，开启温馨的无尽记忆嗅探之旅。
+      </p>
+      <div class="title-stats-row">
+        <div class="mini-stat"><span id="label-title-best-streak">最高连胜</span> <strong id="title-best-streak">0</strong></div>
+        <div class="mini-stat"><span id="label-title-avg-steps">平均余步</span> <strong id="title-avg-steps">0.0</strong></div>
+        <div class="mini-stat"><span id="label-title-best-score">最高分数</span> <strong id="title-best-score">0</strong></div>
+      </div>
+      <div class="title-actions">
+        <button class="btn btn-primary" id="btn-start">开始无尽模式</button>
+        <div class="title-secondary-row">
+          <button class="btn btn-paper" id="btn-title-ranks">🏆 排行榜</button>
+          <button class="btn btn-paper" id="btn-title-howto">? 玩法说明</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY MODAL -->
+  <div id="modal-howto" class="modal-backdrop hidden">
+    <div class="paper-card dialog-card">
+      <h2 class="dialog-title" id="howto-title">玩法说明</h2>
+      <p class="dialog-subtitle" id="howto-subtitle">轻松护脑的每日记忆与观察力小练习</p>
+      <ul class="howto-list">
+        <li class="howto-item">
+          <span class="howto-icon">👀</span>
+          <div id="howto-step-1"><strong>1. 先看再记：</strong> 每关开始都会短暂展示隐藏的玩具、零食、花朵或数字气味足迹，随后翻面隐藏。</div>
+        </li>
+        <li class="howto-item">
+          <span class="howto-icon">🐾</span>
+          <div id="howto-step-2"><strong>2. 点击嗅探：</strong> 点击任意卡片让麻薯小跑过去翻开它，在<strong>剩余步数</strong>耗尽前完成目标！</div>
+        </li>
+        <li class="howto-item">
+          <span class="howto-icon">🗣️</span>
+          <div id="howto-step-3"><strong>3. 汪汪赶访客：</strong> 调皮的小鸟或蝴蝶有时会飞来霸占卡片，点击<strong>汪汪！</strong>（或按<strong>空格键</strong>）让麻薯吓跑它们！</div>
+        </li>
+        <li class="howto-item">
+          <span class="howto-icon">✨</span>
+          <div id="howto-step-4"><strong>4. 无尽小惊喜：</strong> 留意<strong>黄金零食</strong>（+2步并加分）、<strong>灰尘臭袜子</strong>（多扣1步）以及<strong>镜像反转</strong>变化！</div>
+        </li>
+      </ul>
+      <div class="dialog-footer">
+        <button class="btn btn-primary" id="btn-close-howto">知道了，开始玩吧！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROUND CLEAR MODAL -->
+  <div id="modal-round-clear" class="modal-backdrop hidden">
+    <div class="paper-card dialog-card">
+      <h2 class="dialog-title" id="rc-title">嗅觉超赞！</h2>
+      <p class="dialog-subtitle" id="rc-subtitle">第 1 关通关！</p>
+      <div class="score-grid">
+        <div class="score-box">
+          <div class="score-box-label" id="label-rc-points">本关得分</div>
+          <div class="score-box-value" id="rc-points">+250</div>
+        </div>
+        <div class="score-box">
+          <div class="score-box-label" id="label-rc-steps">剩余步数</div>
+          <div class="score-box-value" id="rc-steps">6</div>
+        </div>
+        <div class="score-box">
+          <div class="score-box-label" id="label-rc-streak">当前连胜</div>
+          <div class="score-box-value" id="rc-streak">1</div>
+        </div>
+        <div class="score-box">
+          <div class="score-box-label" id="label-rc-total">累计总分</div>
+          <div class="score-box-value" id="rc-total">250</div>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button class="btn btn-primary" id="btn-next-round">下一关 →</button>
+        <button class="btn btn-paper" id="btn-rc-ranks">🏆 排行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER MODAL -->
+  <div id="modal-gameover" class="modal-backdrop hidden">
+    <div class="paper-card dialog-card">
+      <h2 class="dialog-title" id="go-title">该惬意小憩一下啦！</h2>
+      <p class="dialog-subtitle" id="go-subtitle">麻薯在第 3 关耗尽了耐心步数。</p>
+      <div class="score-grid">
+        <div class="score-box">
+          <div class="score-box-label" id="label-go-score">最终得分</div>
+          <div class="score-box-value" id="go-score">0</div>
+        </div>
+        <div class="score-box">
+          <div class="score-box-label" id="label-go-streak">本次连胜</div>
+          <div class="score-box-value" id="go-streak">0</div>
+        </div>
+        <div class="score-box">
+          <div class="score-box-label" id="label-go-avg-steps">平均余步</div>
+          <div class="score-box-value" id="go-avg-steps">0.0</div>
+        </div>
+        <div class="score-box">
+          <div class="score-box-label" id="label-go-best-streak">历史最高连胜</div>
+          <div class="score-box-value" id="go-best-streak">0</div>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button class="btn btn-primary" id="btn-play-again">再来一局</button>
+        <button class="btn btn-paper" id="btn-go-ranks">🏆 每日排行榜</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD MODAL -->
+  <div id="modal-leaderboard" class="modal-backdrop hidden">
+    <div class="paper-card dialog-card">
+      <h2 class="dialog-title" id="lb-title">每日连胜排行榜</h2>
+      <p class="dialog-subtitle" id="lb-date-label">按连续通关记录与平均剩余步数排名</p>
+      <div class="nickname-row">
+        <label for="input-nickname" id="label-nickname" style="font-size: 14px; color: var(--ink-soft);">你的昵称：</label>
+        <input id="input-nickname" class="nickname-input" type="text" maxlength="14" placeholder="花园好友" autocomplete="off">
+        <button class="btn btn-paper" id="btn-save-nick" style="min-height: 44px; padding: 8px 14px;">保存</button>
+      </div>
+      <table class="lb-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th id="lb-col-player">玩家</th>
+            <th class="num" id="lb-col-streak">连胜</th>
+            <th class="num" id="lb-col-avg-steps">平均余步</th>
+            <th class="num" id="lb-col-score">分数</th>
+          </tr>
+        </thead>
+        <tbody id="lb-tbody"></tbody>
+      </table>
+      <div class="dialog-footer">
+        <button class="btn btn-primary" id="btn-close-lb">返回花园</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
